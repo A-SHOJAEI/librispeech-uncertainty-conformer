@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+
+# Data artifacts
+data/raw/
+data/extracted/
+data/manifests/
+data/synthetic/
+
+# Training/eval artifacts
+artifacts/checkpoints/
+artifacts/logs/
+artifacts/tmp/
+
+# Keep published result outputs only if desired
+# artifacts/results.json
+# artifacts/report.md

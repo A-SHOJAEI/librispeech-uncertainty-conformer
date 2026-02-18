@@ -1,0 +1,90 @@
+project:
+  name: librispeech-uncertainty-conformer
+  title: Uncertainty-Aware Conformer-CTC for Robust ASR on LibriSpeech
+  seed: 1337
+  deterministic: true
+
+paths:
+  data_root: data
+  artifacts_root: artifacts
+
+data:
+  mode: librispeech
+  sample_rate: 16000
+  urls:
+    - https://www.openslr.org/resources/12/train-clean-100.tar.gz
+    - https://www.openslr.org/resources/12/train-clean-360.tar.gz
+    - https://www.openslr.org/resources/12/dev-clean.tar.gz
+    - https://www.openslr.org/resources/12/dev-other.tar.gz
+    - https://www.openslr.org/resources/12/test-clean.tar.gz
+    - https://www.openslr.org/resources/12/test-other.tar.gz
+    - https://www.openslr.org/resources/11/librispeech-lm-corpus.tgz
+    - https://www.openslr.org/resources/12/md5sum.txt
+  train_subsets: [train-clean-100, train-clean-360]
+  dev_subsets: [dev-clean, dev-other]
+  test_subsets: [test-clean, test-other]
+
+text:
+  normalize_uppercase: true
+  strip_punctuation: true
+
+tokenizer:
+  vocab_size: 1000
+  model_prefix: artifacts/tokenizer
+  model_type: bpe
+
+features:
+  n_mels: 80
+  win_length_ms: 25
+  hop_length_ms: 10
+
+training:
+  epochs: 40
+  batch_size: 24
+  num_workers: 6
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  grad_clip_norm: 5.0
+  amp: true
+  device: auto
+  validation_split: dev-other
+  curriculum_warmup_epochs: 8
+  uncertainty_entropy_ema: 0.9
+
+experiments:
+  - name: baseline_deepspeech2
+    description: DeepSpeech2-style 2D-CNN + 5-layer BiLSTM CTC baseline.
+    model: deepspeech2
+    specaugment: true
+    uncertainty_curriculum: false
+
+  - name: conformer_uncertainty
+    description: Conformer-CTC with uncertainty-aware curriculum weighting.
+    model: conformer
+    specaugment: true
+    uncertainty_curriculum: true
+
+  - name: ablation_uniform_weighting
+    description: Remove uncertainty-aware curriculum (uniform loss weighting).
+    model: conformer
+    specaugment: true
+    uncertainty_curriculum: false
+
+  - name: ablation_no_specaugment
+    description: Disable SpecAugment while keeping all else fixed.
+    model: conformer
+    specaugment: false
+    uncertainty_curriculum: true
+
+  - name: ablation_transformer_encoder
+    description: Swap Conformer blocks for parameter-matched Transformer encoder blocks.
+    model: transformer
+    specaugment: true
+    uncertainty_curriculum: true
+
+evaluation:
+  splits: [dev-clean, dev-other, test-clean, test-other]
+  bootstrap_samples: 1000
+  bootstrap_confidence: 0.95
+  baseline_experiment: baseline_deepspeech2
+  ablation_experiment: ablation_uniform_weighting
